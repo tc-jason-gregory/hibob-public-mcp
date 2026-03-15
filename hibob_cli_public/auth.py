@@ -2,7 +2,7 @@ import json
 import os
 import httpx
 
-CONFIG_DIR = os.path.expanduser("~/.hibob-api")
+CONFIG_DIR = os.path.expanduser("~/.hibob")
 CONFIG_FILE = os.path.join(CONFIG_DIR, "config.json")
 BASE_URL = "https://api.hibob.com/v1/"
 

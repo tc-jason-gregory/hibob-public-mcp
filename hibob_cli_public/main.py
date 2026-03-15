@@ -17,7 +17,7 @@ def cli(ctx, json_output):
     """HiBob Public API CLI.
 
     Interact with the HiBob public API using service account credentials.
-    Run 'hibob-api auth' first to configure your credentials.
+    Run 'hibob auth' first to configure your credentials.
     """
     ctx.ensure_object(dict)
     ctx.params["json_output"] = json_output
@@ -37,7 +37,7 @@ def auth(ctx, service_id, token):
     config["service_account_id"] = service_id
     config["service_account_token"] = token
     save_config(config)
-    print_success("Credentials saved to ~/.hibob-api/config.json")
+    print_success("Credentials saved to ~/.hibob/config.json")
 
 
 # --- Raw request command ---
@@ -51,7 +51,7 @@ def auth(ctx, service_id, token):
 def req(ctx, method, path, data, param):
     """Make a raw API request.
 
-    Example: hibob-api req GET /people
+    Example: hibob req GET /people
     """
     params = {}
     for p in param:

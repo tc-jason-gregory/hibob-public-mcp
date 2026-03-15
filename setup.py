@@ -12,7 +12,7 @@ setup(
     python_requires=">=3.9",
     entry_points={
         "console_scripts": [
-            "hibob-api=hibob_cli_public.main:cli",
+            "hibob=hibob_cli_public.main:cli",
         ],
     },
 )
