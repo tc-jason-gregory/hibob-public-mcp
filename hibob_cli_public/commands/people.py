@@ -14,31 +14,46 @@ def people(ctx):
 @people.command("list")
 @click.option("--show-inactive", is_flag=True, help="Include inactive employees")
 @click.option("--human-readable", is_flag=True, help="Human readable values")
+@click.option("--fields", "-f", multiple=True, help="Field paths to return (repeatable)")
 @click.pass_context
-def list_people(ctx, show_inactive, human_readable):
-    """List all company employees."""
-    params = {}
+def list_people(ctx, show_inactive, human_readable, fields):
+    """List all company employees (via POST /people/search)."""
+    body = {}
     if show_inactive:
-        params["showInactive"] = "true"
+        body["showInactive"] = True
     if human_readable:
-        params["humanReadable"] = "true"
+        body["humanReadable"] = "true"
+    if fields:
+        body["fields"] = list(fields)
     with client() as c:
-        resp = c.get("/people", params=params)
+        resp = c.post("/people/search", json=body)
     handle_response(ctx, resp, ["id", "firstName", "surname", "email", "displayName"], "employees")
 
 
 @people.command("get")
 @click.argument("identifier")
 @click.option("--human-readable", is_flag=True, help="Human readable values")
+@click.option("--fields", "-f", multiple=True, help="Field paths to return (repeatable)")
 @click.pass_context
-def get_person(ctx, identifier, human_readable):
-    """Get employee by ID or email."""
-    params = {}
+def get_person(ctx, identifier, human_readable, fields):
+    """Get employee by ID or email (via POST /people/search with filter)."""
+    field_path = "root.email" if "@" in identifier else "root.id"
+    body = {"filters": [{"fieldPath": field_path, "operator": "equals", "values": [identifier]}]}
     if human_readable:
-        params["humanReadable"] = "true"
+        body["humanReadable"] = "true"
+    if fields:
+        body["fields"] = list(fields)
     with client() as c:
-        resp = c.get(f"/people/{identifier}", params=params)
-    handle_response(ctx, resp)
+        resp = c.post("/people/search", json=body)
+    if resp.status_code >= 400:
+        print_error(f"HTTP {resp.status_code}: {resp.text}")
+        return
+    data = resp.json()
+    employees = data.get("employees", [])
+    if employees:
+        print_result(ctx, employees[0])
+    else:
+        print_error(f"No employee found for '{identifier}'")
 
 
 @people.command("create")

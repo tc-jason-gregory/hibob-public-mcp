@@ -1,0 +1,3 @@
+[console_scripts]
+hibob-api = hibob_cli_public.main:cli
+

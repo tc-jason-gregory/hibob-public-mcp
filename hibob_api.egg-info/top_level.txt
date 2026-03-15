@@ -1,0 +1,2 @@
+hibob_cli_public
+hibob_public_mcp
