@@ -1,7 +1,7 @@
 import json
 import click
 from ..auth import client
-from ..output import handle_response, print_error, print_success, is_json_mode, print_result
+from ..output import handle_response, print_error, print_success, is_json_mode, print_result, print_record
 
 
 @click.group("people")
@@ -27,7 +27,7 @@ def list_people(ctx, show_inactive, human_readable, fields):
         body["fields"] = list(fields)
     with client() as c:
         resp = c.post("/people/search", json=body)
-    handle_response(ctx, resp, ["id", "firstName", "surname", "email", "displayName"], "employees")
+    handle_response(ctx, resp, ["displayName", "email", "/work/department", "/work/title", "/work/site"], "employees")
 
 
 @people.command("get")
@@ -51,7 +51,7 @@ def get_person(ctx, identifier, human_readable, fields):
     data = resp.json()
     employees = data.get("employees", [])
     if employees:
-        print_result(ctx, employees[0])
+        print_record(ctx, employees[0])
     else:
         print_error(f"No employee found for '{identifier}'")
 

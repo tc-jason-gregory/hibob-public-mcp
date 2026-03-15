@@ -26,7 +26,7 @@ def whosout(ctx, from_date, to_date, include_hourly, include_private):
         params["includePrivate"] = "true"
     with client() as c:
         resp = c.get("/timeoff/whosout", params=params)
-    handle_response(ctx, resp, ["employeeId", "employeeDisplayName", "policyTypeDisplayName", "startDate", "endDate", "startPortion", "endPortion"], "outs")
+    handle_response(ctx, resp, ["employeeDisplayName", "policyTypeDisplayName", "startDate", "endDate"], "outs")
 
 
 @timeoff.command("outtoday")
@@ -42,7 +42,7 @@ def outtoday(ctx, date, include_hourly):
         params["includeHourly"] = "true"
     with client() as c:
         resp = c.get("/timeoff/outtoday", params=params)
-    handle_response(ctx, resp, ["employeeId", "employeeDisplayName", "policyTypeDisplayName", "startDate", "endDate"], "outs")
+    handle_response(ctx, resp, ["employeeDisplayName", "policyTypeDisplayName", "startDate", "endDate"], "outs")
 
 
 @timeoff.command("submit-request")
