@@ -1,7 +1,7 @@
 import json
 import click
 from .auth import save_config, load_config, client
-from .output import handle_response, print_error, print_success, is_json_mode, print_result
+from .output import handle_response, print_error, print_success, is_json_mode, print_result, print_profile
 from .commands.people import people
 from .commands.timeoff import timeoff
 from .commands.tasks import tasks
@@ -128,6 +128,43 @@ def payroll_history(ctx, department, show_inactive):
     with client() as c:
         resp = c.get("/payroll/history", params=params)
     handle_response(ctx, resp, ["id", "firstName", "surname", "email"], "employees")
+
+
+# --- Profile command ---
+
+@cli.command("profile")
+@click.argument("identifier")
+@click.pass_context
+def profile(ctx, identifier):
+    """Show employee profile with pixel art avatar.
+
+    Example: hibob profile ori.danus@hibob.com
+    """
+    field_path = "root.email" if "@" in identifier else "root.id"
+    body = {"filters": [{"fieldPath": field_path, "operator": "equals", "values": [identifier]}]}
+    with client() as c:
+        resp = c.post("/people/search", json=body)
+    if resp.status_code >= 400:
+        print_error(f"HTTP {resp.status_code}: {resp.text}")
+        return
+    data = resp.json()
+    employees = data.get("employees", [])
+    if not employees:
+        print_error(f"No employee found for '{identifier}'")
+        return
+    emp = employees[0]
+    if is_json_mode(ctx):
+        click.echo(json.dumps(emp, indent=2, default=str))
+        return
+    # Get avatar URL
+    avatar_url = emp.get("avatarUrl") or ""
+    if not avatar_url:
+        av = emp.get("/about/avatar") or emp.get("/root/avatarUrl") or {}
+        if isinstance(av, dict):
+            avatar_url = av.get("value", "")
+        elif isinstance(av, str):
+            avatar_url = av
+    print_profile(emp, avatar_url)
 
 
 # --- Register command groups ---

@@ -84,6 +84,119 @@ def print_success(msg):
     console.print(f"[bold green]{msg}[/bold green]")
 
 
+def _dither_to_braille(img_bytes, width, height, target_cols=40):
+    """Floyd-Steinberg dither an image to braille characters.
+
+    Each braille char represents a 2x4 pixel block, so:
+    - target_cols braille chars = target_cols*2 pixels wide
+    - rows = height scaled proportionally, rounded to multiple of 4
+    """
+    from PIL import Image
+    import io
+
+    img = Image.open(io.BytesIO(img_bytes)).convert("L")
+    # Scale: target_cols braille chars = target_cols*2 pixels wide
+    pw = target_cols * 2
+    ph = int(img.height * pw / img.width)
+    ph = ph - (ph % 4)  # round down to multiple of 4
+    img = img.resize((pw, ph), Image.LANCZOS)
+
+    pixels = list(img.getdata())
+    w, h = img.size
+
+    # Floyd-Steinberg dithering
+    buf = [float(p) for p in pixels]
+    for y in range(h):
+        for x in range(w):
+            idx = y * w + x
+            old = buf[idx]
+            new = 255.0 if old >= 128 else 0.0
+            buf[idx] = new
+            err = old - new
+            if x + 1 < w:           buf[idx + 1]     += err * 7 / 16
+            if y + 1 < h and x > 0: buf[idx + w - 1]  += err * 3 / 16
+            if y + 1 < h:           buf[idx + w]       += err * 5 / 16
+            if y + 1 < h and x + 1 < w: buf[idx + w + 1] += err * 1 / 16
+
+    # Convert to braille — each char is 2 wide x 4 tall dots
+    # Braille dot positions: col0=[0,1,2,6] col1=[3,4,5,7]
+    DOT_MAP = ((0, 3), (1, 4), (2, 5), (6, 7))
+    lines = []
+    for by in range(0, h, 4):
+        line = ""
+        for bx in range(0, w, 2):
+            code = 0x2800
+            for row in range(4):
+                for col in range(2):
+                    py, px = by + row, bx + col
+                    if py < h and px < w and buf[py * w + px] < 128:
+                        code |= 1 << DOT_MAP[row][col]
+            line += chr(code)
+        lines.append(line)
+    return lines
+
+
+def print_profile(data, avatar_url=""):
+    """Print employee profile with pixel-art avatar alongside info."""
+    import httpx
+
+    name = data.get("displayName") or data.get("fullName") or "Employee"
+
+    # Build info lines
+    info_fields = [
+        ("Email", data.get("email") or _flat_value(data.get("/root/email", ""))),
+        ("Title", _flat_value(data.get("/work/title", ""))),
+        ("Department", _flat_value(data.get("/work/department", ""))),
+        ("Site", _flat_value(data.get("/work/site", ""))),
+        ("Start Date", _flat_value(data.get("/work/startDate", ""))),
+        ("About", _flat_value(data.get("/about/about", ""))),
+        ("Hobbies", _flat_value(data.get("/about/hobbies", ""))),
+    ]
+    info_lines = []
+    for label, val in info_fields:
+        if val and len(val) < 80:
+            info_lines.append((label, val))
+
+    # Try to download and dither avatar
+    avatar_lines = []
+    if avatar_url:
+        try:
+            resp = httpx.get(avatar_url, timeout=10, follow_redirects=True)
+            if resp.status_code == 200:
+                avatar_lines = _dither_to_braille(resp.content, 0, 0, target_cols=30)
+        except Exception:
+            pass
+
+    # Render side by side
+    text = Text()
+    text.append(f"\n  {name}\n", style="bold cyan")
+    text.append("  " + "─" * 50 + "\n", style="dim")
+
+    if avatar_lines:
+        # Pad info to match avatar height
+        padded_info = []
+        for label, val in info_lines:
+            padded_info.append(f"  {label}: {val}")
+
+        max_lines = max(len(avatar_lines), len(padded_info))
+        for i in range(max_lines):
+            av = avatar_lines[i] if i < len(avatar_lines) else " " * 30
+            if i < len(padded_info):
+                text.append(f"  {av}  ", style="white")
+                lbl, val = info_lines[i]
+                text.append(f"{lbl}: ", style="bold")
+                text.append(f"{val}\n")
+            else:
+                text.append(f"  {av}\n", style="white")
+    else:
+        for label, val in info_lines:
+            text.append(f"  {label}: ", style="bold")
+            text.append(f"{val}\n")
+
+    text.append("")
+    console.print(Panel(text, border_style="cyan", expand=False))
+
+
 def handle_response(ctx, resp, table_columns=None, data_key=None):
     if resp.status_code >= 400:
         print_error(f"HTTP {resp.status_code}: {resp.text}")

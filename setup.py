@@ -8,6 +8,7 @@ setup(
         "click>=8.0.0",
         "httpx>=0.24.0",
         "rich>=13.0.0",
+        "Pillow>=10.0.0",
     ],
     python_requires=">=3.9",
     entry_points={
