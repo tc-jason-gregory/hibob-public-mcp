@@ -94,7 +94,11 @@ def _dither_to_braille(img_bytes, width, height, target_cols=40):
     from PIL import Image
     import io
 
+    from PIL import ImageEnhance
+
     img = Image.open(io.BytesIO(img_bytes)).convert("L")
+    # Boost contrast for better dithering
+    img = ImageEnhance.Contrast(img).enhance(1.4)
     # Scale: target_cols braille chars = target_cols*2 pixels wide
     pw = target_cols * 2
     ph = int(img.height * pw / img.width)
@@ -129,7 +133,7 @@ def _dither_to_braille(img_bytes, width, height, target_cols=40):
             for row in range(4):
                 for col in range(2):
                     py, px = by + row, bx + col
-                    if py < h and px < w and buf[py * w + px] < 128:
+                    if py < h and px < w and buf[py * w + px] >= 128:
                         code |= 1 << DOT_MAP[row][col]
             line += chr(code)
         lines.append(line)
@@ -163,35 +167,23 @@ def print_profile(data, avatar_url=""):
         try:
             resp = httpx.get(avatar_url, timeout=10, follow_redirects=True)
             if resp.status_code == 200:
-                avatar_lines = _dither_to_braille(resp.content, 0, 0, target_cols=30)
+                avatar_lines = _dither_to_braille(resp.content, 0, 0, target_cols=50)
         except Exception:
             pass
 
-    # Render side by side
+    # Render: avatar on top, info below
     text = Text()
     text.append(f"\n  {name}\n", style="bold cyan")
-    text.append("  " + "─" * 50 + "\n", style="dim")
+    text.append("  " + "─" * 52 + "\n", style="dim")
 
     if avatar_lines:
-        # Pad info to match avatar height
-        padded_info = []
-        for label, val in info_lines:
-            padded_info.append(f"  {label}: {val}")
+        for line in avatar_lines:
+            text.append(f"  {line}\n", style="white")
+        text.append("\n")
 
-        max_lines = max(len(avatar_lines), len(padded_info))
-        for i in range(max_lines):
-            av = avatar_lines[i] if i < len(avatar_lines) else " " * 30
-            if i < len(padded_info):
-                text.append(f"  {av}  ", style="white")
-                lbl, val = info_lines[i]
-                text.append(f"{lbl}: ", style="bold")
-                text.append(f"{val}\n")
-            else:
-                text.append(f"  {av}\n", style="white")
-    else:
-        for label, val in info_lines:
-            text.append(f"  {label}: ", style="bold")
-            text.append(f"{val}\n")
+    for label, val in info_lines:
+        text.append(f"  {label}: ", style="bold")
+        text.append(f"{val}\n")
 
     text.append("")
     console.print(Panel(text, border_style="cyan", expand=False))
