@@ -218,6 +218,8 @@ def hibob_search_goal_types(fields: Optional[List[str]] = None, filters: Optiona
         fields (list, optional): List of field paths to return for each goal type.
         filters (list, optional): List of filter objects to apply to the search.
 
+    Note: The HiBob API requires at least one field to be specified — always pass fields.
+
     Example usage:
         hibob_search_goal_types(
             fields=["id", "name", "description"],
@@ -243,10 +245,14 @@ def hibob_search_goals(fields: Optional[List[str]] = None, filters: Optional[Lis
         fields (list, optional): List of field paths to return for each goal.
         filters (list, optional): List of filter objects to apply to the search.
 
+    Note: The HiBob API requires at least one field to be specified — always pass fields.
+    Available fields: id, title, description, startDate, dueDate, typeId, category, status,
+    progress, alignedGoal, hasKeyResults, isPrivate, isActive, owner, cycleId, weight.
+
     Example usage:
         hibob_search_goals(
-            fields=["id", "title", "status", "owner"],
-            filters=[{"fieldPath": "owner.value", "operator": "equals", "values": ["EMPLOYEE_ID"]}]
+            fields=["id", "title", "status", "progress", "owner", "dueDate", "isActive"],
+            filters=[{"fieldPath": "owner", "operator": "equals", "values": ["EMPLOYEE_ID"]}]
         )
 
     Use hibob_get_goals_metadata() to discover available fields.
@@ -268,12 +274,14 @@ def hibob_search_key_results(fields: Optional[List[str]] = None, filters: Option
         fields (list, optional): List of field paths to return for each key result.
         filters (list, optional): List of filter objects to apply to the search.
 
-    Note: A goalId filter is recommended — searching without one may return an error
-    depending on your HiBob plan.
+    Note: The HiBob API requires at least one field to be specified — always pass fields.
+    The /goals/goals/key-results/search endpoint may return HTTP 400 regardless of parameters
+    depending on your HiBob plan or API version. If this occurs, use hibob_get_goals_metadata
+    to retrieve goal-level progress instead.
 
     Example usage:
         hibob_search_key_results(
-            fields=["id", "title", "progress", "target"],
+            fields=["id", "title", "goalId", "progress", "target", "currentValue", "measureType"],
             filters=[{"fieldPath": "goalId", "operator": "equals", "values": ["GOAL_ID"]}]
         )
 
