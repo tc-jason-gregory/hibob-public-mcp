@@ -195,6 +195,9 @@ def hibob_get_goals_metadata() -> dict:
     Get metadata for goals in HiBob Goals API.
     This provides field definitions and metadata for goal objects.
 
+    Available goal fields: id, title, description, startDate, dueDate, typeId, category,
+    status, progress, alignedGoal, hasKeyResults, isPrivate, isActive, owner, cycleId, weight.
+
     See: https://apidocs.hibob.com/reference/get_goals-goals-metadata
     """
     return _hibob_api_call("goals/goals/metadata", method="GET")
@@ -204,6 +207,9 @@ def hibob_get_key_results_metadata() -> dict:
     """
     Get metadata for key results in HiBob Goals API.
     This provides field definitions and metadata for key result objects.
+
+    Available key result fields: id, title, description, goalId, progress, measureType,
+    currentValue, target, startValue, weight, owner, dueDate.
 
     See: https://apidocs.hibob.com/reference/get_goals-goals-key-results-metadata
     """
@@ -249,9 +255,19 @@ def hibob_search_goals(fields: Optional[List[str]] = None, filters: Optional[Lis
     Available fields: id, title, description, startDate, dueDate, typeId, category, status,
     progress, alignedGoal, hasKeyResults, isPrivate, isActive, owner, cycleId, weight.
 
+    To filter by quarter, combine startDate/dueDate range filters with an owner filter:
+        filters=[
+            {"fieldPath": "owner", "operator": "equals", "values": ["EMPLOYEE_ID"]},
+            {"fieldPath": "dueDate", "operator": "greaterThanOrEqual", "values": ["2026-04-01"]},
+            {"fieldPath": "dueDate", "operator": "lessThanOrEqual", "values": ["2026-06-30"]}
+        ]
+
+    Note: Key results are NOT embedded in goal objects. Use hibob_search_key_results to
+    fetch key results for a specific goal (see known limitation on that tool).
+
     Example usage:
         hibob_search_goals(
-            fields=["id", "title", "status", "progress", "owner", "dueDate", "isActive"],
+            fields=["id", "title", "status", "progress", "owner", "dueDate", "hasKeyResults"],
             filters=[{"fieldPath": "owner", "operator": "equals", "values": ["EMPLOYEE_ID"]}]
         )
 
@@ -274,16 +290,24 @@ def hibob_search_key_results(fields: Optional[List[str]] = None, filters: Option
         fields (list, optional): List of field paths to return for each key result.
         filters (list, optional): List of filter objects to apply to the search.
 
-    Note: The HiBob API requires at least one field to be specified — always pass fields.
-    The /goals/goals/key-results/search endpoint may return HTTP 400 regardless of parameters
-    depending on your HiBob plan or API version. If this occurs, use hibob_get_goals_metadata
-    to retrieve goal-level progress instead.
+    KNOWN LIMITATION — HiBob API Bug:
+        The /goals/goals/key-results/search endpoint returns HTTP 400 with
+        "goalId filter is mandatory for key-results search" regardless of what
+        filters are provided. This is a confirmed HiBob server-side bug:
+        - All known filter formats have been tested (fieldPath/operator/values
+          with string and integer goalId values, top-level goalId field, etc.)
+        - None are accepted by the server despite being correct per the metadata
+        - The goal-level progress field from hibob_search_goals is the only
+          available alternative until HiBob fixes this endpoint
 
-    Example usage:
+    When this endpoint works, the correct usage will be:
         hibob_search_key_results(
             fields=["id", "title", "goalId", "progress", "target", "currentValue", "measureType"],
             filters=[{"fieldPath": "goalId", "operator": "equals", "values": ["GOAL_ID"]}]
         )
+
+    Note: 'fields' is required (empty body returns 400). The goalId filter is
+    documented as mandatory by HiBob but the server never successfully parses it.
 
     Use hibob_get_key_results_metadata() to discover available fields.
     See: https://apidocs.hibob.com/reference/post_goals-goals-key-results-search
