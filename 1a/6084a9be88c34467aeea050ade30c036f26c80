@@ -1,0 +1,12 @@
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "1a6084a9be88c34467aeea050ade30c036f26c80",
+  "prompts": {},
+  "humans": {
+    "h_e8a54d590e4fb1": {
+      "author": "Jason Gregory"
+    }
+  }
+}
