@@ -1,4 +1,5 @@
 from fastmcp import FastMCP
+from typing import List, Optional
 import requests
 import os
 
@@ -26,7 +27,7 @@ def _hibob_api_call(endpoint: str, body: dict = None, method: str = "POST") -> d
     return response.json()
 
 @mcp.tool()
-def hibob_people_search(fields: list = None, filters: list = None) -> dict:
+def hibob_people_search(fields: Optional[List[str]] = None, filters: Optional[List[dict]] = None) -> dict:
     """
     Search for employees in HiBob using advanced filters.
 
