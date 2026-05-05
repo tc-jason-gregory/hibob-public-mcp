@@ -4,7 +4,7 @@ import requests
 import os
 
 # Create a server instance
-mcp = FastMCP(name="MyAssistantServer")
+mcp = FastMCP(name="Hibob Public MCP")
 
 def _hibob_api_call(endpoint: str, body: dict = None, method: str = "POST") -> dict:
     """Helper to call the HiBob API with proper headers, supporting GET and POST."""
